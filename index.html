@@ -8,7 +8,7 @@
 <header><b>ROBO<span>LEARN</span> 4.0</b><span>WEB AR â€¢ VR â€¢ GENAI</span></header><main>
 <section class="hero"><div><span class="pill">MINI PROJECT EDUKASI 4.0</span><h1>Belajar Robotika secara <span>Interaktif</span></h1><p>Eksplorasi sensor, aktuator, dan sistem kendali melalui visualisasi 3D, simulasi parameter, WebXR, dan asisten pembelajaran AI.</p></div><div class="card"><h2>Misi Pembelajaran</h2><p>Rancang robot pemantau lingkungan yang mendeteksi objek, mengatur gerak motor, dan mengambil keputusan berdasarkan data sensor.</p><b>Konteks lokal:</b><p>Studi kasus pemantauan lingkungan dan konservasi di Lampung.</p></div></section>
 <div class="layout"><section class="card"><h2>Laboratorium 3D Interaktif</h2><div class="viewer" id="viewer"><canvas id="c"></canvas><div id="viewerError" style="display:none;padding:18px;color:#ffd7a8">Visualisasi 3D tidak dapat dimuat. Periksa koneksi internet atau muat ulang halaman.</div></div><button class="primary" id="ar">Mulai AR</button><button class="primary" id="vr">Masuk VR</button><button id="reset">Reset</button><div class="status" id="xr">Mode desktop 3D aktif. Gunakan mouse untuk memutar objek.</div><p class="small">AR/VR memerlukan browser/perangkat yang mendukung WebXR dan umumnya HTTPS.</p></section>
-<aside class="card"><h2>Panel Simulasi Kendali</h2><div class="control"><label>Jarak objek <b><span id="dv">80</span> cm</b></label><input id="distance" type="range" min="5" max="200" value="80"></div><div class="control"><label>Kecepatan motor <b><span id="sv">55</span>%</b></label><input id="speed" type="range" min="0" max="100" value="55"></div><div class="control"><label>Ambang berhenti <b><span id="tv">25</span> cm</b></label><input id="threshold" type="range" min="10" max="80" value="25"></div><div class="item"><b>Status sensor</b><p id="sensor">Objek terdeteksi pada jarak aman.</p></div><div class="item"><b>Keputusan kendali</b><p id="decision">Robot bergerak maju.</p></div><div class="status" id="sim">Simulasi berjalan.</div></aside></div>
+<aside class="card"><h2>Panel Simulasi Kendali</h2><div class="item"><b>Mode mengikuti balok</b><p>Robot akan mengikuti balok oranye dan menjaga jarak aman.</p><button class="primary" id="followBtn">Mulai Ikuti Balok</button></div><div class="control"><label>Jarak objek <b><span id="dv">80</span> cm</b></label><input id="distance" type="range" min="5" max="200" value="80"></div><div class="control"><label>Kecepatan motor <b><span id="sv">55</span>%</b></label><input id="speed" type="range" min="0" max="100" value="55"></div><div class="control"><label>Ambang berhenti <b><span id="tv">25</span> cm</b></label><input id="threshold" type="range" min="10" max="80" value="25"></div><div class="item"><b>Status sensor</b><p id="sensor">Objek terdeteksi pada jarak aman.</p></div><div class="item"><b>Keputusan kendali</b><p id="decision">Robot bergerak maju.</p></div><div class="status" id="sim">Simulasi berjalan.</div></aside></div>
 <div class="tabs"><button class="tab active" data-id="materi">Materi</button><button class="tab" data-id="ai">AI Assistant</button><button class="tab" data-id="challenge">Tantangan</button><button class="tab" data-id="quiz">Evaluasi</button></div>
 <section class="panel active card" id="materi"><h2>Materi: Sensor, Aktuator, dan Sistem Kendali</h2><div class="two"><div class="item"><b>ðŸ“¡ Sensor ultrasonik</b><p>Mengukur jarak objek dari waktu tempuh gelombang suara pantul. Data menjadi masukan pengendali.</p></div><div class="item"><b>âš™ï¸ Aktuator motor DC</b><p>Mengubah energi listrik menjadi gerak rotasi. Kecepatan dapat diatur dengan PWM dan driver.</p></div><div class="item"><b>ðŸ§  Pengendali</b><p>Memproses data sensor dan menentukan perintah untuk aktuator berdasarkan aturan kendali.</p></div><div class="item"><b>ðŸ” Umpan balik</b><p>Pengukuran berulang memperbarui keputusan kendali sesuai perubahan lingkungan.</p></div></div><div class="item"><b>Alur sistem:</b><p>Lingkungan â†’ Sensor â†’ Pengendali â†’ Driver motor â†’ Aktuator â†’ Gerak robot â†’ Pengukuran kembali.</p></div></section>
 <section class="panel card" id="ai"><h2>AI Learning Assistant</h2><p>Ajukan pertanyaan tentang sensor, aktuator, PWM, atau sistem kendali.</p><div class="chat" id="chat"><div class="msg">Halo! Tanyakan misalnya: Bagaimana sensor ultrasonik membantu robot menghindari objek?</div></div><div class="chatrow"><input id="q" placeholder="Tulis pertanyaan robotika..."><button class="primary" id="send">Kirim</button></div><p class="small" id="aimode">Mode demo lokal. GenAI aktif jika backend dan API key dikonfigurasi.</p></section>
@@ -36,8 +36,61 @@ const beam=new THREE.Mesh(new THREE.ConeGeometry(.4,2,24,1,true),new THREE.MeshB
 const obstacle=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.7),material(0xf59e0b));obstacle.position.set(0,-.3,-3);scene.add(obstacle);
 function resize(){let w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);
 const distance=$('distance'),speed=$('speed'),threshold=$('threshold'),dv=$('dv'),sv=$('sv'),tv=$('tv'),sensor=$('sensor'),decision=$('decision'),simStatus=$('sim');
-let robotMoving=false;
-function updateSimulation(){let d=+distance.value,s=+speed.value,t=+threshold.value;dv.textContent=d;sv.textContent=s;tv.textContent=t;let stop=d<t;robotMoving=!stop&&s>0;sensor.textContent=stop?'Objek terlalu dekat: '+d+' cm.':'Objek terdeteksi pada '+d+' cm.';decision.textContent=stop?'Perintah: BERHENTI.':s===0?'Motor pada kecepatan 0%.':'Perintah: MAJU pada '+s+'% PWM.';simStatus.textContent=stop?'Robot berhenti otomatis karena jarak di bawah ambang.':s===0?'Robot diam karena kecepatan motor 0%.':'Robot bergerak maju. Kecepatan simulasi '+s+'%.';obstacle.position.z=-Math.max(1.5,Math.min(5,d/35));beam.scale.z=Math.max(.35,d/80)}
+let motionMode='stopped', reverseRemaining=0, obstacleHandled=false;
+let followActive=false;
+const followBtn=$('followBtn');
+followBtn.addEventListener('click',()=>{
+ followActive=!followActive;
+ followBtn.textContent=followActive?'Hentikan Ikuti Balok':'Mulai Ikuti Balok';
+ followBtn.classList.toggle('active',followActive);
+ if(followActive){
+   obstacle.position.set(0,-.3,Math.min(-2.6,robot.position.z-2.6));
+   decision.textContent='Mode IKUTI BALOK aktif.';
+   simStatus.textContent='Robot mengikuti balok oranye dan menjaga jarak aman.';
+ } else {
+   motionMode='stopped';
+   decision.textContent='Mode mengikuti balok dihentikan.';
+   simStatus.textContent='Robot berhenti mengikuti balok.';
+ }
+});
+function updateSimulation(){
+ let d=+distance.value,s=+speed.value,t=+threshold.value;
+ dv.textContent=d;sv.textContent=s;tv.textContent=t;
+ const blocked=d<=t;
+ sensor.textContent=blocked?'Halangan terdeteksi pada '+d+' cm.':'Jalur aman: objek pada '+d+' cm.';
+ obstacle.position.z=-Math.max(1.5,Math.min(5,d/35));
+ beam.scale.z=Math.max(.35,d/80);
+ if(followActive){
+   sensor.textContent='Mode mengikuti balok aktif. Jarak visual diperbarui secara kontinu.';
+   decision.textContent='Robot mengikuti balok oranye.';
+   simStatus.textContent='Robot berusaha mempertahankan jarak aman dari balok.';
+   return;
+ }
+ if(blocked){
+   if(!obstacleHandled){
+     motionMode=s>0?'reverse':'stopped';
+     reverseRemaining=s>0?1.0:0;
+     obstacleHandled=true;
+   }
+ } else {
+   obstacleHandled=false;
+   motionMode=s>0?'forward':'stopped';
+   reverseRemaining=0;
+ }
+ if(motionMode==='reverse'){
+   decision.textContent='Perintah: MUNDUR untuk menghindari halangan.';
+   simStatus.textContent='Halangan terdeteksi. Robot mundur sebentar, lalu berhenti.';
+ } else if(blocked){
+   decision.textContent='Perintah: BERHENTI.';
+   simStatus.textContent='Robot sudah mundur dan berhenti. Ubah jarak agar jalur kembali aman.';
+ } else if(s===0){
+   decision.textContent='Motor pada kecepatan 0%.';
+   simStatus.textContent='Robot diam karena kecepatan motor 0%.';
+ } else {
+   decision.textContent='Perintah: MAJU pada '+s+'% PWM.';
+   simStatus.textContent='Jalur aman. Robot bergerak maju pada kecepatan simulasi '+s+'%.';
+ }
+}
 ['distance','speed','threshold'].forEach(id=>$(id).addEventListener('input',updateSimulation));
 updateSimulation();
 $('reset').onclick=()=>{camera.position.set(4,3,6);controls.target.set(0,0,0);controls.update()};
@@ -48,7 +101,48 @@ async function startXR(mode){try{if(!navigator.xr)throw Error('WebXR tidak terse
 arBtn.onclick=()=>startXR('ar');vrBtn.onclick=()=>startXR('vr');
 let previousTime=0;
 renderer.setAnimationLoop((time,frame)=>{controls.update();const dt=previousTime?Math.min((time-previousTime)/1000,.05):0;previousTime=time;
-if(robotMoving){const v=Number(speed.value)/100;robot.position.z-=v*dt*1.15;wheels.forEach(w=>w.rotation.x+=v*dt*5);if(robot.position.z< -1.05)robot.position.z=0;}else{wheels.forEach(w=>w.rotation.x*=.92);}
+const v=Number(speed.value)/100;
+if(followActive&&v>0){
+ const gap=robot.position.z-obstacle.position.z;
+ const desiredGap=1.65;
+ const targetSpeed=.45;
+ obstacle.position.z-=targetSpeed*dt;
+ const error=gap-desiredGap;
+ if(gap < .85){
+   robot.position.z+=Math.min(.35*dt,.03);
+   wheels.forEach(w=>w.rotation.x-=v*dt*2);
+   decision.textContent='Balok terlalu dekat: robot mengurangi kecepatan.';
+   simStatus.textContent='Robot menjaga jarak aman dari balok.';
+ } else if(error > .12){
+   robot.position.z-=Math.min(error, v*1.25*dt);
+   wheels.forEach(w=>w.rotation.x+=v*dt*4);
+   decision.textContent='Robot mengikuti balok: MENDEKATI.';
+   simStatus.textContent='Robot bergerak mengikuti balok oranye.';
+ } else {
+   wheels.forEach(w=>w.rotation.x*=.92);
+   decision.textContent='Robot mengikuti balok: JARAK TERJAGA.';
+   simStatus.textContent='Robot menjaga jarak sekitar 1,65 unit dari balok.';
+ }
+ if(obstacle.position.z < -8){
+   obstacle.position.z=robot.position.z-3.2;
+ }
+} else if(motionMode==='forward'&&v>0){
+ robot.position.z-=v*dt*1.15;
+ wheels.forEach(w=>w.rotation.x+=v*dt*5);
+ if(robot.position.z< -1.05)robot.position.z=0;
+} else if(motionMode==='reverse'&&v>0){
+ robot.position.z+=v*dt*1.15;
+ wheels.forEach(w=>w.rotation.x-=v*dt*5);
+ reverseRemaining-=dt;
+ if(reverseRemaining<=0){
+   motionMode='stopped';
+   robot.position.z=Math.min(0,robot.position.z);
+   decision.textContent='Perintah: BERHENTI.';
+   simStatus.textContent='Robot selesai mundur dan berhenti demi keamanan.';
+ }
+} else {
+ wheels.forEach(w=>w.rotation.x*=.92);
+}
 robot.rotation.y=Math.sin(time*.0015)*.025;
 if(arActive&&frame&&hitSource){const hits=frame.getHitTestResults(hitSource);if(hits.length){const pose=hits[0].getPose(renderer.xr.getReferenceSpace());reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);robot.position.setFromMatrixPosition(reticle.matrix);robot.position.y+=.08;robot.visible=true;}else{reticle.visible=false;}}renderer.render(scene,camera)});
 $('grade').onclick=()=>{let a={q1:'b',q2:'a',q3:'c'},n=0;for(let k in a)if(document.querySelector('input[name='+k+']:checked')?.value===a[k])n++;$('result').textContent='Skor: '+n+'/3. '+(n===3?'Semua benar!':'Pelajari kembali materi dan coba lagi.')};
